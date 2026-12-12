@@ -86,10 +86,10 @@ In the browser:
 5. Tick **Do not allow bypassing the above settings**, so the rule applies to you as owner.
 6. Click **Create**.
 
-Or with `gh`:
+Or with `gh` (fields as flags, not JSON piped in: Windows PowerShell 5.1 puts a byte-order mark in front of piped text, and GitHub rejects it as "Problems parsing JSON"):
 
 ```powershell
-'{"required_status_checks":null,"enforce_admins":true,"required_pull_request_reviews":{"required_approving_review_count":0},"restrictions":null}' | gh api --method PUT repos/HarryReynoldsIreland/complete-issue-sandbox/branches/main/protection --input -
+gh api --method PUT repos/HarryReynoldsIreland/complete-issue-sandbox/branches/main/protection -F required_status_checks=null -F enforce_admins=true -F "required_pull_request_reviews[required_approving_review_count]=0" -F restrictions=null
 ```
 
 ### Turn it off
