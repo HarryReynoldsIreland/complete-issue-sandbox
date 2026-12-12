@@ -28,7 +28,17 @@ Both must pass before work is pushed.
 
 ## Fixture issues
 
-Fixture issues are the `ready-for-agent` issues that `complete-issue` runs are pointed at. Each one carries the `fixture` label, and its whole content lives in its body: comments are run output, and a reset deletes them.
+Fixture issues are the issues that `complete-issue` runs are pointed at. Each one carries the `fixture` label, and its whole content lives in its body: comments are run output, and a reset deletes them.
+
+A fixture's start state comes from its labels:
+
+| Labels | Start state |
+| --- | --- |
+| `fixture` | open, `ready-for-agent` |
+| `fixture` + `fixture:closed` | closed, `ready-for-agent` (for the closed-issue refusal) |
+| `fixture` + `fixture:not-ready` | open, no `ready-for-agent` (for the not-labelled refusal) |
+
+No fixture starts with `ready-for-human`. All three labels already exist in this repository.
 
 ## Resetting the sandbox
 
@@ -36,7 +46,7 @@ The known start is the tag `sandbox-start`. A reset puts back:
 
 - local `main` and `origin/main` at `sandbox-start`;
 - the tracked tree as it is at `sandbox-start` (untracked files are left alone);
-- every `fixture` issue open, with no comments, labelled `ready-for-agent` and not `ready-for-human`.
+- every `fixture` issue in its start state (see the table above), with no comments.
 
 To reset:
 
@@ -49,7 +59,7 @@ To reset:
 
 3. Run `npm ci` if `package-lock.json` changed.
 
-The script does, in order: `git fetch origin --tags --force`, `git checkout --force main`, `git reset --hard sandbox-start`, `git push --force origin main`, then for each issue labelled `fixture`: delete its comments, reopen it if closed, add `ready-for-agent` and remove `ready-for-human`.
+The script does, in order: `git fetch origin --tags --force`, `git checkout --force main`, `git reset --hard sandbox-start`, `git push --force origin main`, then for each issue labelled `fixture`: delete its comments, remove `ready-for-human`, add or remove `ready-for-agent`, and close or reopen it, as its start state says.
 
 To change the known start (for example when a fixture needs more code to work against), commit to `main`, push, then move the tag:
 

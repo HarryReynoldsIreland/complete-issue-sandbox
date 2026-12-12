@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { addItem, emptyCart, removeItem, subtotal } from "../src/cart";
 
+describe("emptyCart", () => {
+  it("has no items", () => {
+    expect(emptyCart().items).toEqual([]);
+  });
+});
+
 describe("subtotal", () => {
   it("is zero for an empty cart", () => {
     expect(subtotal(emptyCart())).toBe(0);

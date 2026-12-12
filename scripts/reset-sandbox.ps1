@@ -23,20 +23,30 @@ Invoke-Native git @('checkout', '--force', 'main')
 Invoke-Native git @('reset', '--hard', $StartTag)
 Invoke-Native git @('push', '--force', 'origin', 'main')
 
-# 2. Fixture issues (label "fixture"): no comments, open, labelled ready-for-agent and not ready-for-human.
-$fixtures = & gh issue list --label fixture --state all --limit 500 --json number,state | ConvertFrom-Json
+# 2. Fixture issues (label "fixture"): comments deleted, ready-for-human removed, then the start state
+#    their labels ask for. Default: open and ready-for-agent.
+#    "fixture:closed": closed and ready-for-agent. "fixture:not-ready": open without ready-for-agent.
+$fixtures = & gh issue list --label fixture --state all --limit 500 --json number,state,labels | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw 'gh issue list failed' }
 
 foreach ($issue in $fixtures) {
     $n = $issue.number
+    $labels = @($issue.labels | ForEach-Object { $_.name })
+    $startClosed = $labels -contains 'fixture:closed'
+    $startReady = -not ($labels -contains 'fixture:not-ready')
+
     $commentIds = & gh api --paginate "repos/{owner}/{repo}/issues/$n/comments" --jq '.[].id'
     if ($LASTEXITCODE -ne 0) { throw "Could not list comments on #$n" }
     foreach ($id in $commentIds) {
         if ($id) { Invoke-Native gh @('api', '--method', 'DELETE', "repos/{owner}/{repo}/issues/comments/$id", '--silent') }
     }
-    if ($issue.state -ne 'OPEN') { Invoke-Native gh @('issue', 'reopen', "$n") }
-    Invoke-Native gh @('issue', 'edit', "$n", '--add-label', 'ready-for-agent', '--remove-label', 'ready-for-human')
+
+    $readyLabel = if ($startReady) { '--add-label' } else { '--remove-label' }
+    Invoke-Native gh @('issue', 'edit', "$n", $readyLabel, 'ready-for-agent', '--remove-label', 'ready-for-human')
+
+    if ($startClosed -and $issue.state -eq 'OPEN') { Invoke-Native gh @('issue', 'close', "$n") }
+    if (-not $startClosed -and $issue.state -ne 'OPEN') { Invoke-Native gh @('issue', 'reopen', "$n") }
     Write-Output "Reset fixture #$n"
 }
 
-Write-Output "Sandbox reset to $StartTag ($(& git rev-parse --short $StartTag)); $(@($fixtures).Count) fixture issue(s) reset."
+Write-Output "Sandbox reset to $StartTag ($(& git rev-parse --short "$StartTag^{commit}")); $(@($fixtures).Count) fixture issue(s) reset."
