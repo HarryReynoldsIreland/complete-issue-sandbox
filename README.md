@@ -46,7 +46,7 @@ The known start is the tag `sandbox-start`. A reset puts back:
 
 - local `main` and `origin/main` at `sandbox-start`;
 - the tracked tree as it is at `sandbox-start` (untracked files are left alone);
-- every `fixture` issue in its start state (see the table above), with no comments.
+- every `fixture` issue in its start state (see the table above), with no comments and no labels other than the ones that table gives it.
 
 To reset:
 
@@ -59,7 +59,7 @@ To reset:
 
 3. Run `npm ci` if `package-lock.json` changed.
 
-The script does, in order: `git fetch origin --tags --force`, `git checkout --force main`, `git reset --hard sandbox-start`, `git push --force origin main`, then for each issue labelled `fixture`: delete its comments, remove `ready-for-human`, add or remove `ready-for-agent`, and close or reopen it, as its start state says.
+The script does, in order: `git fetch origin --tags --force`, `git checkout --force main`, `git reset --hard sandbox-start`, `git push --force origin main`, then for each issue labelled `fixture`: delete its comments, remove every label except its `fixture` labels, add or remove `ready-for-agent`, and close or reopen it, as its start state says.
 
 To change the known start (for example when a fixture needs more code to work against), commit to `main`, push, then move the tag:
 

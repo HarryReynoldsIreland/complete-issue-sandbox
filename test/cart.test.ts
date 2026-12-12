@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addItem, emptyCart, removeItem, subtotal } from "../src/cart";
+import { addItem, type Cart, emptyCart, removeItem, subtotal } from "../src/cart";
 
 describe("emptyCart", () => {
   it("has no items", () => {
@@ -48,6 +48,36 @@ describe("addItem with invalid input", () => {
   it("throws invalid-amount for a unit price that is not whole cents", () => {
     expect(() => addItem(emptyCart(), { sku: "mug", unitPrice: 12.5, quantity: 1 })).toThrow(
       expect.objectContaining({ name: "CartError", code: "invalid-amount" }),
+    );
+  });
+});
+
+describe("cart functions given a cart with an invalid line", () => {
+  // Cart is a public type, so a caller can build one without going through addItem.
+  const fractionalPrice: Cart = { items: [{ sku: "mug", unitPrice: 12.5, quantity: 1 }] };
+  const zeroQuantity: Cart = { items: [{ sku: "mug", unitPrice: 1250, quantity: 0 }] };
+
+  it("subtotal throws invalid-amount for a unit price that is not whole cents", () => {
+    expect(() => subtotal(fractionalPrice)).toThrow(
+      expect.objectContaining({ name: "CartError", code: "invalid-amount" }),
+    );
+  });
+
+  it("subtotal throws invalid-quantity for a quantity below 1", () => {
+    expect(() => subtotal(zeroQuantity)).toThrow(
+      expect.objectContaining({ name: "CartError", code: "invalid-quantity" }),
+    );
+  });
+
+  it("addItem throws instead of carrying the invalid line forward", () => {
+    expect(() => addItem(fractionalPrice, { sku: "tea", unitPrice: 399, quantity: 1 })).toThrow(
+      expect.objectContaining({ name: "CartError", code: "invalid-amount" }),
+    );
+  });
+
+  it("removeItem throws instead of carrying the invalid line forward", () => {
+    expect(() => removeItem(zeroQuantity, "tea")).toThrow(
+      expect.objectContaining({ name: "CartError", code: "invalid-quantity" }),
     );
   });
 });
